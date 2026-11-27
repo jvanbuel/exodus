@@ -26,10 +26,12 @@ as it safely can.
 
 ## Install
 
+Exodus is a single static Rust binary (~4 MB).
+
 ```sh
-go install github.com/jvanbuel/exodus@latest
+cargo install --git https://github.com/jvanbuel/exodus
 # or from a checkout
-go build -o exodus .
+cargo build --release   # → target/release/exodus
 ```
 
 ## Quick start
@@ -59,9 +61,9 @@ Try it on the bundled demo project: `exodus testdata/sample-stack`.
 | Source & config snippets | Google Fonts, gtag/GTM, reCAPTCHA, Stripe.js, `api.openai.com`, `*.mongodb.net`, `.env` keys, … |
 | Git remotes | GitHub, GitLab.com, Bitbucket |
 | Your machine (`--system`) | Installed apps (macOS `.app`, Linux `.desktop`/Flatpak/Snap, Windows Program Files), `~/.aws`, `~/.config/gcloud`, `~/.azure`, `~/.kube/config`, `~/.docker/config.json` |
-| DNS (`--domain`) | MX → Google Workspace / Microsoft 365; NS → Cloudflare / Route 53 / Google Cloud DNS |
+| DNS (`--domain`) | MX → Google Workspace / Microsoft 365; NS → Cloudflare / Route 53 / Google Cloud DNS (built-in resolver: your system nameserver, falling back to Quad9) |
 
-The knowledge base ([`internal/catalog/catalog.yaml`](internal/catalog/catalog.yaml))
+The knowledge base ([`src/catalog.yaml`](src/catalog.yaml), embedded in the binary)
 covers 70+ vendors across 19 categories and almost 90 alternatives — Scaleway, OVHcloud,
 Hetzner, STACKIT, IONOS, Exoscale, UpCloud, Clever Cloud, Scalingo, bunny.net,
 deSEC, Codeberg/Forgejo, Mistral, Mollie, Adyen, Brevo, Plausible, Bugsink,
@@ -132,7 +134,7 @@ exodus scan --json
 | `↑/↓`, `j/k` | move between vendors |
 | `tab`, `→` | focus alternatives; `enter` to choose |
 | `space` / `s` | cycle status |
-| `a`, `1`–`9` | preview an automation; `e` set parameters; `y` apply |
+| `a`, `1`–`9` | preview an automation; `e` set parameters; `y` apply (exodus leaves the TUI while commands run so they can prompt) |
 | `p` | write `EXODUS_PLAN.md` |
 | `S` | toggle installed-apps / home-config scan |
 | `r` | rescan |
@@ -142,7 +144,24 @@ exodus scan --json
 
 Vendors, detection signals and alternatives live in a single YAML file. Keep
 entries factual (country = where the company is headquartered and
-controlled), and run `go test ./...` — the catalogue is validated strictly.
+controlled), and run `cargo test` — the catalogue is validated strictly
+(unknown fields, dangling references and non-European alternatives fail).
+
+## Development
+
+```
+src/
+  catalog.rs, catalog.yaml   knowledge base
+  scan/                      project, system and DNS scanners
+  plan.rs, state.rs          phased plan, persisted choices/progress
+  migrate/                   dry-run-first automations
+  cli.rs, tui.rs             clap CLI and ratatui TUI
+testdata/sample-stack        demo project used by the tests
+```
+
+```sh
+cargo test && cargo clippy --all-targets -- -D warnings
+```
 
 ## Disclaimer
 

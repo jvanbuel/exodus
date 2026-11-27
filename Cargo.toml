@@ -1,0 +1,32 @@
+[package]
+name = "exodus"
+version = "0.1.0"
+edition = "2021"
+description = "Plan and automate your exodus from US vendors to European alternatives"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jvanbuel/exodus"
+readme = "README.md"
+keywords = ["sovereignty", "migration", "gdpr", "europe", "tui"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.6", features = ["derive"] }
+console = "0.16"
+crossterm = "0.29"
+dirs = "7.0"
+ratatui = "0.30"
+regex = "1.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+similar = "3.2"
+toml = "1.2"
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[profile.release]
+lto = true
+strip = true
