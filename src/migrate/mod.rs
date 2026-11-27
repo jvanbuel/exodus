@@ -4,12 +4,14 @@
 //! manual notes. Nothing touches disk or runs until [`apply`] is called.
 
 mod apps;
+mod dns;
 mod email;
 mod env;
 mod forge;
 mod storage;
 mod terraform;
 mod web;
+mod zone;
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -175,9 +177,10 @@ pub struct Automation {
 
 /// All registered automations, sorted by id.
 pub fn all() -> &'static [&'static Automation] {
-    static ALL: [&Automation; 8] = [
+    static ALL: [&Automation; 9] = [
         &web::ANALYTICS,
         &web::FONTS,
+        &dns::DNS,
         &env::ENV,
         &forge::FORGE,
         &email::IMAP,

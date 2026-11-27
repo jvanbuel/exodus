@@ -766,8 +766,9 @@ vendors:
       content: ["cdnjs.cloudflare.com", ".workers.dev", ".pages.dev"]
       ns: ["ns.cloudflare.com"]
     alternatives: [bunny, gcore, myra, desec]
+    automations: [dns-zone]
     steps:
-      - Export the DNS zone (BIND file) and import at the new DNS provider; lower TTLs first.
+      - Export the DNS zone and import it at the new DNS provider; lower TTLs first (exodus generates the export, import and verify scripts).
       - Recreate CDN pull zones, page rules and WAF rules.
       - Port Workers to Bunny Edge Scripting or move logic back to origin.
       - Switch nameservers at your registrar.
@@ -781,6 +782,7 @@ vendors:
       ns: [".awsdns-"]
       content: ['resource "aws_route53_zone"', 'resource "aws_route53_record"']
     alternatives: [desec, bunny, hetzner]
+    automations: [dns-zone]
     steps: [Export records (aws route53 list-resource-record-sets), Import into new provider, Lower TTLs then switch NS at registrar]
 
   - id: google-dns
@@ -791,6 +793,7 @@ vendors:
     detect:
       ns: [".googledomains.com"]
     alternatives: [desec, bunny, hetzner]
+    automations: [dns-zone]
     steps: [Export the zone, Import into new provider, Switch NS at registrar]
 
   # ───────────────────────────── PaaS ─────────────────────────────

@@ -99,6 +99,7 @@ execute (or press `y` in the TUI preview).
 | `forge-migrate` | Adds a Codeberg/Forgejo remote (derived from `origin`), pushes branches and tags, ports `.github/workflows` to `.forgejo/workflows`. |
 | `env-endpoints` | Writes `.env.exodus` that re-points OpenAI-compatible SDKs to Mistral / Scaleway / OVHcloud, Sentry SDKs to Bugsink, or S3 SDKs to EU object storage. |
 | `terraform-scaffold` | Inventories AWS/GCP/Azure Terraform resources and generates provider config, resource stubs and a `MAPPING.md` for Scaleway, OVHcloud, Hetzner, STACKIT, IONOS, Exoscale or UpCloud. |
+| `dns-zone` | Reads your Cloudflare / Route 53 / Google Cloud DNS records from Terraform (or an exported zone file) and generates a clean BIND zone, an export script for the live zone, an import script for deSEC, bunny.net or Hetzner, and a `verify.sh` that compares every record on the old and new nameservers. Flags ALIAS records, Cloudflare-proxied records and computed values. |
 | `rclone-s3` | Generates an rclone config and resumable `sync.sh` that copies S3/GCS/Azure Blob buckets (found in your Terraform) to EU S3-compatible storage. |
 | `imapsync-email` | Generates an imapsync batch script to move every mailbox from Gmail / Microsoft 365 to Infomaniak, mailbox.org or Proton (via Bridge). |
 | `install-apps` | Installs the European replacements for detected desktop apps with Homebrew, Flatpak or winget. |
@@ -109,6 +110,8 @@ exodus migrate analytics-swap --to plausible --set domain=shop.example
 exodus migrate forge-migrate --to codeberg --set runs-on=codeberg-small --apply
 exodus migrate env-endpoints --vendor openai --to mistral --apply
 exodus migrate terraform-scaffold --vendor aws --to scaleway --apply
+exodus migrate dns-zone --vendor route53 --to desec             # from Terraform
+exodus migrate dns-zone --vendor cloudflare --to bunny --set domain=acme.eu --set zone-file=acme.eu.zone
 exodus migrate rclone-s3 --vendor aws --to hetzner
 exodus migrate install-apps --apply      # every detected desktop app
 ```
