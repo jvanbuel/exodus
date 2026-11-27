@@ -1,0 +1,6 @@
+/exodus
+/dist/
+# exodus working files when running exodus on itself
+/.exodus/
+/EXODUS_PLAN.md
+.env.exodus

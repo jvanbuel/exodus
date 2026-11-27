@@ -1,0 +1,1144 @@
+# Exodus knowledge base.
+#
+# vendors:      services/products (mostly US-headquartered) that exodus can detect.
+# alternatives: European (or community open-source) replacements.
+#
+# Package signals ending in "*" are prefix matches. Everything else is exact.
+# Contributions welcome — keep entries factual and add a source in the PR.
+
+categories:
+  - {id: web-assets,    name: "Web assets (fonts, captcha)",       phase: 1}
+  - {id: analytics,     name: "Web & product analytics",           phase: 1}
+  - {id: browser,       name: "Browser",                           phase: 1}
+  - {id: search,        name: "Search engine",                     phase: 1}
+  - {id: desktop,       name: "Desktop tools",                     phase: 1}
+  - {id: productivity,  name: "Office, files & productivity",      phase: 2}
+  - {id: communication, name: "Chat, video & messaging",           phase: 2}
+  - {id: code,          name: "Code hosting & CI",                 phase: 2}
+  - {id: business,      name: "Payments, CRM & support",           phase: 2}
+  - {id: messaging-api, name: "Transactional email & SMS APIs",    phase: 2}
+  - {id: observability, name: "Monitoring & error tracking",       phase: 2}
+  - {id: identity,      name: "Authentication & identity",         phase: 2}
+  - {id: ai,            name: "AI / LLM APIs",                     phase: 2}
+  - {id: dns-cdn,       name: "DNS, CDN & edge",                   phase: 3}
+  - {id: paas,          name: "Hosting & PaaS",                    phase: 3}
+  - {id: database,      name: "Managed databases & backends",      phase: 3}
+  - {id: data,          name: "Data platforms",                    phase: 3}
+  - {id: containers,    name: "Containers & registries",           phase: 3}
+  - {id: cloud,         name: "Hyperscale cloud",                  phase: 3}
+
+vendors:
+  # ───────────────────────────── web assets ─────────────────────────────
+  - id: google-fonts
+    name: Google Fonts
+    country: US
+    category: web-assets
+    difficulty: low
+    detect:
+      content: ["fonts.googleapis.com", "fonts.gstatic.com"]
+    alternatives: [bunny-fonts]
+    automations: [bunny-fonts]
+    notes: Loading fonts from Google transmits visitor IPs to Google (ruled a GDPR violation by LG München, 2022).
+    steps:
+      - Replace fonts.googleapis.com / fonts.gstatic.com with fonts.bunny.net (API compatible).
+      - Alternatively self-host the font files and drop the third-party request entirely.
+      - Update your Content-Security-Policy (font-src / style-src).
+
+  - id: recaptcha
+    name: Google reCAPTCHA
+    country: US
+    category: web-assets
+    difficulty: low
+    detect:
+      npm: [react-google-recaptcha, react-google-recaptcha-v3, vue-recaptcha]
+      content: ["google.com/recaptcha", "recaptcha/api.js", "grecaptcha."]
+    alternatives: [friendly-captcha]
+    steps:
+      - Create a Friendly Captcha account and site key.
+      - Replace the reCAPTCHA widget with the Friendly Captcha widget.
+      - Swap the server-side verification call to the Friendly Captcha verify endpoint.
+
+  - id: google-maps
+    name: Google Maps Platform
+    country: US
+    category: web-assets
+    difficulty: medium
+    detect:
+      npm: ["@googlemaps/*", "@react-google-maps/api", "google-maps", "@vis.gl/react-google-maps"]
+      content: ["maps.googleapis.com", "maps.google.com/maps/api"]
+    alternatives: [maptiler, openstreetmap]
+    steps:
+      - Pick a vector tile provider (MapTiler) or self-host OpenStreetMap tiles.
+      - Replace the Google Maps JS SDK with MapLibre GL JS.
+      - Replace geocoding calls with MapTiler Geocoding or Nominatim.
+
+  # ───────────────────────────── analytics ─────────────────────────────
+  - id: google-analytics
+    name: Google Analytics / Tag Manager
+    country: US
+    category: analytics
+    difficulty: low
+    detect:
+      npm: [react-ga, react-ga4, vue-gtag, ga-4-react, "@analytics/google-analytics"]
+      content: ["googletagmanager.com", "google-analytics.com", "gtag('config'", "gtag(\"config\""]
+    alternatives: [plausible, pirsch, simple-analytics, matomo]
+    automations: [analytics-swap]
+    notes: Several EU DPAs (AT, FR, IT, DK) have ruled Google Analytics use non-compliant.
+    steps:
+      - Create a site in the chosen analytics tool.
+      - Replace the gtag.js / GTM snippet with the new script (exodus can do this).
+      - Recreate goals / custom events.
+      - Many cookieless tools let you drop the consent banner — check with your DPO.
+
+  - id: mixpanel
+    name: Mixpanel
+    country: US
+    category: analytics
+    difficulty: medium
+    detect:
+      npm: [mixpanel, mixpanel-browser]
+      pypi: [mixpanel]
+      content: ["api.mixpanel.com", "cdn.mxpnl.com"]
+    alternatives: [piwik-pro, plausible, matomo]
+    steps: [Export events, Map events to the new tool's event model, Replace SDK calls]
+
+  - id: amplitude
+    name: Amplitude
+    country: US
+    category: analytics
+    difficulty: medium
+    detect:
+      npm: ["@amplitude/*", amplitude-js]
+      pypi: [amplitude-analytics]
+      content: ["api2.amplitude.com"]
+    alternatives: [piwik-pro, matomo]
+    steps: [Export events, Map events to the new tool's event model, Replace SDK calls]
+
+  - id: segment
+    name: Twilio Segment
+    country: US
+    category: analytics
+    difficulty: medium
+    detect:
+      npm: ["@segment/*", analytics-node]
+      pypi: [segment-analytics-python, analytics-python]
+      content: ["cdn.segment.com", "api.segment.io"]
+    alternatives: [piwik-pro, matomo]
+    steps: [Inventory destinations, Replace tracking calls, Recreate destinations as server-side forwarding]
+
+  # ───────────────────────────── browser / search ─────────────────────────────
+  - id: chrome
+    name: Google Chrome
+    country: US
+    category: browser
+    difficulty: low
+    detect:
+      apps: ["Google Chrome", "google-chrome", "com.google.Chrome"]
+    alternatives: [vivaldi, mullvad-browser]
+    automations: [install-apps]
+    steps:
+      - Install the alternative browser (exodus can do this).
+      - Import bookmarks and passwords (both browsers offer a Chrome import wizard).
+      - Set it as default browser and switch your default search engine.
+
+  - id: edge
+    name: Microsoft Edge
+    country: US
+    category: browser
+    difficulty: low
+    detect:
+      apps: ["Microsoft Edge", "microsoft-edge"]
+    alternatives: [vivaldi, mullvad-browser]
+    automations: [install-apps]
+    steps: [Install the alternative browser, Import bookmarks and passwords, Set as default]
+
+  - id: google-search
+    name: Google Search
+    country: US
+    category: search
+    difficulty: low
+    alternatives: [ecosia, qwant, startpage]
+    steps: [Change the default search engine in every browser profile and on your phone]
+
+  # ───────────────────────────── desktop ─────────────────────────────
+  - id: lastpass
+    name: LastPass
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: [LastPass]
+    alternatives: [proton-pass, keepassxc]
+    automations: [install-apps]
+    steps: [Export vault as CSV, Import into the new manager, Securely delete the CSV, Rotate critical passwords]
+
+  - id: bitwarden
+    name: Bitwarden (cloud)
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: [Bitwarden, com.bitwarden.desktop]
+    alternatives: [proton-pass, keepassxc]
+    automations: [install-apps]
+    notes: Bitwarden is open source; self-hosting Vaultwarden on EU infrastructure is also an option.
+    steps: [Export vault (encrypted JSON), Import into the new manager, Delete the export]
+
+  - id: grammarly
+    name: Grammarly
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: [Grammarly, "Grammarly Desktop"]
+    alternatives: [languagetool]
+    steps: [Install the LanguageTool browser extension / desktop app, Uninstall Grammarly]
+
+  - id: google-translate
+    name: Google Translate
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      npm: ["@google-cloud/translate"]
+      pypi: [google-cloud-translate, googletrans]
+    alternatives: [deepl]
+    automations: [install-apps]
+    steps: [Switch to DeepL (app, browser extension or API)]
+
+  - id: vscode
+    name: Visual Studio Code
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: ["Visual Studio Code", code, com.visualstudio.code]
+    alternatives: [vscodium, jetbrains]
+    automations: [install-apps]
+    notes: VSCodium is a telemetry-free community build of the same open-source code.
+    steps: [Install the alternative, Export/import your extension list and settings]
+
+  - id: docker-desktop
+    name: Docker Desktop
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: [Docker, "Docker Desktop"]
+    alternatives: [rancher-desktop]
+    automations: [install-apps]
+    steps: [Install Rancher Desktop (choose the dockerd/moby engine for CLI compatibility), Uninstall Docker Desktop]
+
+  - id: pia-vpn
+    name: Private Internet Access
+    country: US
+    category: desktop
+    difficulty: low
+    detect:
+      apps: ["Private Internet Access", piavpn]
+    alternatives: [mullvad-vpn, proton-vpn]
+    automations: [install-apps]
+    steps: [Install the new VPN client, Cancel your subscription]
+
+  # ───────────────────────────── productivity ─────────────────────────────
+  - id: google-workspace
+    name: Google Workspace (Gmail, Drive, Docs)
+    country: US
+    category: productivity
+    difficulty: high
+    detect:
+      mx: ["google.com", "googlemail.com"]
+      apps: ["Google Drive", "Google Docs"]
+      content: ["docs.google.com/spreadsheets", "docs.google.com/document"]
+    alternatives: [infomaniak, mailbox-org, proton, nextcloud]
+    automations: [imapsync-email]
+    steps:
+      - Set up the new suite and create accounts for all users.
+      - Migrate mailboxes with imapsync (exodus generates the script).
+      - Export Drive with Google Takeout and upload to the new storage.
+      - Migrate calendars (ICS) and contacts (vCard).
+      - Switch MX, SPF, DKIM and DMARC records; keep the old tenant read-only for 30 days.
+
+  - id: microsoft-365
+    name: Microsoft 365 (Outlook, OneDrive, Office)
+    country: US
+    category: productivity
+    difficulty: high
+    detect:
+      mx: ["mail.protection.outlook.com", "outlook.com"]
+      apps: ["Microsoft Outlook", "Microsoft Word", "Microsoft Excel", "Microsoft PowerPoint", OneDrive]
+      content: ["sharepoint.com", "onedrive.live.com"]
+    alternatives: [infomaniak, mailbox-org, proton, nextcloud, libreoffice]
+    automations: [imapsync-email, install-apps]
+    steps:
+      - Set up the new suite and create accounts for all users.
+      - Migrate mailboxes with imapsync (exodus generates the script).
+      - Move OneDrive/SharePoint files with rclone or the Nextcloud desktop client.
+      - Replace Office desktop apps with LibreOffice (exodus can install it).
+      - Switch MX, SPF, DKIM, DMARC and autodiscover records.
+
+  - id: dropbox
+    name: Dropbox
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      apps: [Dropbox, com.dropbox.Client]
+      npm: [dropbox]
+      pypi: [dropbox]
+      home_paths: [Dropbox]
+    alternatives: [proton-drive, tresorit, pcloud, nextcloud]
+    automations: [install-apps]
+    steps: [Install the new sync client, Copy ~/Dropbox into the new sync folder, Verify, Unlink and uninstall Dropbox]
+
+  - id: notion
+    name: Notion
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      apps: [Notion, notion-app]
+      npm: ["@notionhq/client"]
+      pypi: [notion-client]
+    alternatives: [anytype, xwiki, nextcloud]
+    automations: [install-apps]
+    steps: [Export workspace as Markdown & CSV, Import into the new tool, Fix internal links]
+
+  - id: atlassian
+    name: Atlassian Cloud (Jira, Confluence, Trello)
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      npm: [jira-client, jira.js, trello]
+      pypi: [jira, atlassian-python-api, py-trello]
+      content: [".atlassian.net", "trello.com/b/"]
+    alternatives: [openproject, xwiki, taiga]
+    steps: [Export projects (Jira CSV/XML) and spaces, Use the OpenProject Jira importer / XWiki Confluence importer, Re-map users and permissions]
+
+  - id: asana
+    name: Asana
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      apps: [Asana]
+      npm: [asana]
+      pypi: [asana]
+    alternatives: [openproject, vikunja, taiga]
+    steps: [Export projects as CSV, Import into the new tool]
+
+  - id: linear
+    name: Linear
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      apps: [Linear]
+      npm: ["@linear/sdk"]
+    alternatives: [openproject, taiga, vikunja]
+    steps: [Export issues as CSV, Import into the new tool, Update git integration]
+
+  - id: figma
+    name: Figma
+    country: US
+    category: productivity
+    difficulty: medium
+    detect:
+      apps: [Figma]
+      npm: ["@figma/*", figma-api]
+    alternatives: [penpot]
+    steps: [Export files as .fig, Import into Penpot (native .fig import), Rebuild component libraries where needed]
+
+  - id: typeform
+    name: Typeform / Google Forms
+    country: US
+    category: productivity
+    difficulty: low
+    detect:
+      npm: ["@typeform/*"]
+      content: ["embed.typeform.com", "form.typeform.com", "docs.google.com/forms"]
+    alternatives: [tally]
+    steps: [Recreate forms in Tally, Replace embeds/links, Export historic responses]
+
+  # ───────────────────────────── communication ─────────────────────────────
+  - id: slack
+    name: Slack
+    country: US
+    category: communication
+    difficulty: medium
+    detect:
+      apps: [Slack, com.slack.Slack]
+      npm: ["@slack/*"]
+      pypi: [slack-sdk, slack_sdk, slack-bolt, slackclient]
+      go: [github.com/slack-go/slack]
+      content: ["hooks.slack.com"]
+    alternatives: [element, wire, nextcloud]
+    automations: [install-apps]
+    steps:
+      - Set up the new workspace and channels.
+      - Export Slack history (Workspace settings → Import/Export) and import if supported.
+      - Replace incoming webhooks / bots (Matrix has Slack-compatible webhook bridges).
+      - Run both in parallel for two weeks, then archive Slack.
+
+  - id: discord
+    name: Discord
+    country: US
+    category: communication
+    difficulty: medium
+    detect:
+      apps: [Discord, com.discordapp.Discord]
+      npm: [discord.js]
+      pypi: [discord.py]
+    alternatives: [element]
+    automations: [install-apps]
+    steps: [Create Matrix rooms/space, Bridge Discord temporarily with mautrix-discord, Move the community]
+
+  - id: zoom
+    name: Zoom
+    country: US
+    category: communication
+    difficulty: low
+    detect:
+      apps: [zoom.us, Zoom, us.zoom.Zoom]
+      npm: ["@zoom/*", "@zoomus/*"]
+      content: ["zoom.us/j/"]
+    alternatives: [whereby, jitsi, nextcloud]
+    steps: [Pick a video tool, Update recurring meeting links, Uninstall Zoom]
+
+  - id: teams
+    name: Microsoft Teams
+    country: US
+    category: communication
+    difficulty: medium
+    detect:
+      apps: ["Microsoft Teams", "Microsoft Teams (work or school)", teams-for-linux]
+      content: ["teams.microsoft.com/l/meetup-join", "webhook.office.com"]
+    alternatives: [nextcloud, wire, element, whereby]
+    automations: [install-apps]
+    steps: [Pick chat + video replacements, Migrate channels and files, Replace incoming webhooks]
+
+  - id: whatsapp
+    name: WhatsApp
+    country: US
+    category: communication
+    difficulty: low
+    detect:
+      apps: [WhatsApp]
+    alternatives: [threema, olvid]
+    steps: [Install the alternative, Invite your contacts/groups, Export chats you want to keep]
+
+  # ───────────────────────────── code ─────────────────────────────
+  - id: github
+    name: GitHub
+    country: US
+    category: code
+    difficulty: medium
+    detect:
+      git_hosts: [github.com]
+      project_paths: [.github/workflows]
+      images: ["ghcr.io/"]
+      content: ["npm.pkg.github.com"]
+    alternatives: [codeberg, forgejo]
+    automations: [forge-migrate]
+    steps:
+      - Create the repository on Codeberg (or your own Forgejo) — or use its "New migration" importer for issues/PRs.
+      - Add the new remote and push all branches and tags (exodus can do this).
+      - Port .github/workflows to .forgejo/workflows (largely compatible; exodus copies them).
+      - Move container images from ghcr.io to the forge's package registry.
+      - Archive the GitHub repository with a pointer to the new home.
+
+  - id: gitlab-com
+    name: GitLab.com
+    country: US
+    category: code
+    difficulty: medium
+    detect:
+      git_hosts: [gitlab.com]
+      images: ["registry.gitlab.com/"]
+    alternatives: [codeberg, forgejo]
+    automations: [forge-migrate]
+    notes: Self-managed GitLab on EU infrastructure is also an option.
+    steps: [Use the Forgejo GitLab migrator, Add new remote and push, Port .gitlab-ci.yml to Forgejo Actions]
+
+  - id: bitbucket
+    name: Bitbucket
+    country: US
+    category: code
+    difficulty: medium
+    detect:
+      git_hosts: [bitbucket.org]
+      project_paths: [bitbucket-pipelines.yml]
+    alternatives: [codeberg, forgejo]
+    automations: [forge-migrate]
+    steps: [Add new remote and push, Port bitbucket-pipelines.yml to Forgejo Actions]
+
+  - id: circleci
+    name: CircleCI
+    country: US
+    category: code
+    difficulty: medium
+    detect:
+      project_paths: [.circleci/config.yml]
+    alternatives: [forgejo, woodpecker]
+    steps: [Translate .circleci/config.yml to Forgejo Actions or Woodpecker pipelines, Move secrets]
+
+  # ───────────────────────────── business ─────────────────────────────
+  - id: stripe
+    name: Stripe
+    country: US
+    category: business
+    difficulty: high
+    detect:
+      npm: [stripe, "@stripe/*"]
+      pypi: [stripe, dj-stripe]
+      go: ["github.com/stripe/stripe-go*"]
+      gem: [stripe]
+      cargo: [async-stripe]
+      content: ["js.stripe.com", "api.stripe.com"]
+    alternatives: [mollie, adyen]
+    steps:
+      - Open a merchant account (KYC can take days — start early).
+      - Integrate checkout/payments with the new SDK behind a feature flag.
+      - Migrate saved cards via Stripe's PAN data export (requires PCI-compliant recipient).
+      - Recreate subscriptions and webhooks; run both providers in parallel.
+
+  - id: paypal
+    name: PayPal / Braintree
+    country: US
+    category: business
+    difficulty: medium
+    detect:
+      npm: ["@paypal/*", braintree, braintree-web]
+      pypi: [paypalrestsdk, braintree]
+      content: ["paypal.com/sdk/js"]
+    alternatives: [mollie, adyen]
+    steps: [Open a merchant account, Replace checkout buttons/SDK, Migrate webhooks]
+
+  - id: hubspot
+    name: HubSpot / Salesforce
+    country: US
+    category: business
+    difficulty: high
+    detect:
+      npm: ["@hubspot/*", jsforce]
+      pypi: [hubspot-api-client, simple-salesforce]
+      content: ["js.hs-scripts.com", "js.hsforms.net", ".my.salesforce.com"]
+    alternatives: [odoo, brevo]
+    steps: [Export contacts, companies and deals as CSV, Import into the new CRM, Rebuild workflows, Replace tracking/forms snippets]
+
+  - id: intercom
+    name: Intercom / Zendesk
+    country: US
+    category: business
+    difficulty: medium
+    detect:
+      npm: ["@intercom/*", react-use-intercom, node-zendesk]
+      pypi: [zenpy]
+      content: ["widget.intercom.io", "static.zdassets.com"]
+    alternatives: [crisp, zammad]
+    steps: [Export conversations/tickets, Replace chat widget snippet, Move help-center articles]
+
+  - id: mailchimp
+    name: Mailchimp
+    country: US
+    category: business
+    difficulty: low
+    detect:
+      npm: ["@mailchimp/*", mailchimp-api-v3]
+      pypi: [mailchimp-marketing, mailchimp3]
+      content: ["list-manage.com", "chimpstatic.com"]
+    alternatives: [brevo, cleverreach]
+    steps: [Export audiences as CSV (keep consent fields), Import into the new tool, Recreate templates and automations, Replace signup form embeds]
+
+  # ───────────────────────────── messaging APIs ─────────────────────────────
+  - id: sendgrid
+    name: SendGrid
+    country: US
+    category: messaging-api
+    difficulty: low
+    detect:
+      npm: ["@sendgrid/*"]
+      pypi: [sendgrid]
+      go: ["github.com/sendgrid/*"]
+      gem: [sendgrid-ruby]
+      content: ["smtp.sendgrid.net", "api.sendgrid.com"]
+    alternatives: [brevo, lettermint, mailjet, scaleway]
+    steps: [Verify your sending domain (SPF/DKIM) at the new provider, Swap SMTP credentials or SDK, Recreate templates, Warm up the new IPs]
+
+  - id: postmark
+    name: Postmark
+    country: US
+    category: messaging-api
+    difficulty: low
+    detect:
+      npm: [postmark]
+      pypi: [postmarker]
+      content: ["smtp.postmarkapp.com", "api.postmarkapp.com"]
+    alternatives: [lettermint, brevo, mailjet]
+    steps: [Verify domain, Swap SMTP/API credentials, Recreate templates]
+
+  - id: twilio
+    name: Twilio
+    country: US
+    category: messaging-api
+    difficulty: medium
+    detect:
+      npm: [twilio]
+      pypi: [twilio]
+      go: [github.com/twilio/twilio-go]
+      gem: [twilio-ruby]
+      content: ["api.twilio.com"]
+    alternatives: [sinch, bird]
+    steps: [Port phone numbers (number porting request), Replace SDK calls, Update webhooks]
+
+  # ───────────────────────────── observability ─────────────────────────────
+  - id: datadog
+    name: Datadog
+    country: US
+    category: observability
+    difficulty: medium
+    detect:
+      npm: [dd-trace, "@datadog/*", datadog-metrics]
+      pypi: [datadog, ddtrace]
+      go: ["gopkg.in/DataDog/*", "github.com/DataDog/*"]
+      terraform: [datadog]
+      images: ["datadog/agent", "gcr.io/datadoghq/"]
+      content: ["datadoghq.com", "DD_API_KEY"]
+    alternatives: [better-stack, grafana-oss, checkly]
+    steps:
+      - Instrument with OpenTelemetry instead of vendor agents (portable across backends).
+      - Point the OTel collector at the new backend.
+      - Recreate dashboards and monitors.
+
+  - id: newrelic
+    name: New Relic
+    country: US
+    category: observability
+    difficulty: medium
+    detect:
+      npm: [newrelic, "@newrelic/*"]
+      pypi: [newrelic]
+      go: ["github.com/newrelic/*"]
+      terraform: [newrelic]
+      content: ["newrelic.com", "NEW_RELIC_LICENSE_KEY"]
+    alternatives: [better-stack, grafana-oss]
+    steps: [Switch to OpenTelemetry instrumentation, Point the collector at the new backend, Recreate dashboards]
+
+  - id: sentry
+    name: Sentry (SaaS)
+    country: US
+    category: observability
+    difficulty: low
+    detect:
+      npm: ["@sentry/*"]
+      pypi: [sentry-sdk, raven]
+      go: [github.com/getsentry/sentry-go]
+      gem: ["sentry-ruby", "sentry-rails"]
+      cargo: [sentry]
+      content: ["ingest.sentry.io", "ingest.us.sentry.io"]
+    alternatives: [bugsink, better-stack]
+    env:
+      bugsink: {SENTRY_DSN: "https://<key>@<your-bugsink-host>/<project-id>"}
+      better-stack: {SENTRY_DSN: "<dsn from Better Stack Errors>"}
+    automations: [env-endpoints]
+    notes: Bugsink accepts the Sentry SDKs as-is — only the DSN changes.
+    steps: [Deploy Bugsink or create a Better Stack project, Replace SENTRY_DSN (exodus writes the env snippet), Redeploy]
+
+  # ───────────────────────────── identity ─────────────────────────────
+  - id: auth0
+    name: Auth0 / Okta
+    country: US
+    category: identity
+    difficulty: high
+    detect:
+      npm: [auth0, "@auth0/*", "@okta/*", auth0-js]
+      pypi: [auth0-python, okta]
+      go: ["github.com/auth0/*", "github.com/okta/*"]
+      terraform: [auth0, okta]
+      content: [".auth0.com", ".okta.com"]
+    alternatives: [zitadel, keycloak, hanko]
+    steps:
+      - Stand up the new IdP and configure OIDC clients.
+      - Export users (Auth0 bulk export incl. password hashes on request) and import.
+      - Switch apps to generic OIDC libraries; keep both IdPs during cut-over.
+
+  - id: clerk
+    name: Clerk
+    country: US
+    category: identity
+    difficulty: medium
+    detect:
+      npm: ["@clerk/*"]
+      pypi: [clerk-backend-api]
+      content: ["clerk.accounts.dev"]
+    alternatives: [zitadel, hanko, keycloak]
+    steps: [Export users, Import into new IdP, Replace Clerk components with OIDC flows]
+
+  - id: firebase
+    name: Firebase
+    country: US
+    category: database
+    difficulty: high
+    detect:
+      npm: [firebase, firebase-admin, "@firebase/*", firebase-tools]
+      pypi: [firebase-admin]
+      go: [firebase.google.com/go]
+      project_paths: [firebase.json, .firebaserc]
+      content: ["firebaseio.com", "firebaseapp.com"]
+    alternatives: [nhost, pocketbase, appwrite-eu]
+    steps:
+      - Export Firestore/RTDB data and Auth users (firebase auth:export).
+      - Model the data in Postgres (Nhost) or PocketBase.
+      - Replace the client SDK calls; migrate storage buckets with rclone.
+
+  # ───────────────────────────── AI ─────────────────────────────
+  - id: openai
+    name: OpenAI
+    country: US
+    category: ai
+    difficulty: low
+    detect:
+      npm: [openai, "@ai-sdk/openai", "@langchain/openai"]
+      pypi: [openai, langchain-openai, llama-index-llms-openai]
+      go: [github.com/sashabaranov/go-openai, "github.com/openai/openai-go*"]
+      cargo: [async-openai]
+      content: ["api.openai.com", "OPENAI_API_KEY"]
+    alternatives: [mistral, scaleway, ovhcloud]
+    env:
+      mistral: {OPENAI_BASE_URL: "https://api.mistral.ai/v1", OPENAI_API_KEY: "<mistral-api-key>", OPENAI_MODEL: "mistral-large-latest"}
+      scaleway: {OPENAI_BASE_URL: "https://api.scaleway.ai/v1", OPENAI_API_KEY: "<scaleway-secret-key>", OPENAI_MODEL: "mistral-small-3.2-24b-instruct-2506"}
+      ovhcloud: {OPENAI_BASE_URL: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", OPENAI_API_KEY: "<ovh-ai-endpoints-token>", OPENAI_MODEL: "Mistral-Small-3.2-24B-Instruct-2506"}
+    automations: [env-endpoints]
+    notes: Mistral, Scaleway Generative APIs and OVHcloud AI Endpoints expose OpenAI-compatible chat-completions APIs, so most code only needs a new base URL, key and model name.
+    steps:
+      - Create an API key at the new provider.
+      - Point OPENAI_BASE_URL at the provider (exodus writes the env snippet).
+      - Change model names and re-run your evals — prompts may need tuning.
+
+  - id: anthropic
+    name: Anthropic
+    country: US
+    category: ai
+    difficulty: low
+    detect:
+      npm: ["@anthropic-ai/sdk", "@ai-sdk/anthropic", "@langchain/anthropic"]
+      pypi: [anthropic, langchain-anthropic]
+      go: ["github.com/anthropics/anthropic-sdk-go"]
+      content: ["api.anthropic.com", "ANTHROPIC_API_KEY"]
+    alternatives: [mistral, scaleway, ovhcloud]
+    env:
+      mistral: {OPENAI_BASE_URL: "https://api.mistral.ai/v1", OPENAI_API_KEY: "<mistral-api-key>", OPENAI_MODEL: "mistral-large-latest"}
+      scaleway: {OPENAI_BASE_URL: "https://api.scaleway.ai/v1", OPENAI_API_KEY: "<scaleway-secret-key>", OPENAI_MODEL: "mistral-small-3.2-24b-instruct-2506"}
+      ovhcloud: {OPENAI_BASE_URL: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", OPENAI_API_KEY: "<ovh-ai-endpoints-token>", OPENAI_MODEL: "Mistral-Small-3.2-24B-Instruct-2506"}
+    automations: [env-endpoints]
+    steps: [Create an API key at the new provider, Switch to an OpenAI-compatible client pointed at the provider, Re-run evals]
+
+  - id: google-ai
+    name: Google Gemini / Vertex AI
+    country: US
+    category: ai
+    difficulty: low
+    detect:
+      npm: ["@google/generative-ai", "@google/genai", "@ai-sdk/google"]
+      pypi: [google-generativeai, google-genai, langchain-google-genai]
+      content: ["generativelanguage.googleapis.com", "GEMINI_API_KEY"]
+    alternatives: [mistral, scaleway, ovhcloud]
+    env:
+      mistral: {OPENAI_BASE_URL: "https://api.mistral.ai/v1", OPENAI_API_KEY: "<mistral-api-key>", OPENAI_MODEL: "mistral-large-latest"}
+      scaleway: {OPENAI_BASE_URL: "https://api.scaleway.ai/v1", OPENAI_API_KEY: "<scaleway-secret-key>", OPENAI_MODEL: "mistral-small-3.2-24b-instruct-2506"}
+      ovhcloud: {OPENAI_BASE_URL: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", OPENAI_API_KEY: "<ovh-ai-endpoints-token>", OPENAI_MODEL: "Mistral-Small-3.2-24B-Instruct-2506"}
+    automations: [env-endpoints]
+    steps: [Create an API key at the new provider, Switch to an OpenAI-compatible client pointed at the provider, Re-run evals]
+
+  # ───────────────────────────── DNS / CDN ─────────────────────────────
+  - id: cloudflare
+    name: Cloudflare
+    country: US
+    category: dns-cdn
+    difficulty: medium
+    detect:
+      npm: [wrangler, "@cloudflare/*", cloudflare]
+      pypi: [cloudflare]
+      go: [github.com/cloudflare/cloudflare-go]
+      terraform: [cloudflare]
+      project_paths: [wrangler.toml, wrangler.json, wrangler.jsonc]
+      content: ["cdnjs.cloudflare.com", ".workers.dev", ".pages.dev"]
+      ns: ["ns.cloudflare.com"]
+    alternatives: [bunny, gcore, myra, desec]
+    steps:
+      - Export the DNS zone (BIND file) and import at the new DNS provider; lower TTLs first.
+      - Recreate CDN pull zones, page rules and WAF rules.
+      - Port Workers to Bunny Edge Scripting or move logic back to origin.
+      - Switch nameservers at your registrar.
+
+  - id: route53
+    name: Amazon Route 53
+    country: US
+    category: dns-cdn
+    difficulty: low
+    detect:
+      ns: [".awsdns-"]
+      content: ['resource "aws_route53_zone"', 'resource "aws_route53_record"']
+    alternatives: [desec, bunny, hetzner]
+    steps: [Export records (aws route53 list-resource-record-sets), Import into new provider, Lower TTLs then switch NS at registrar]
+
+  - id: google-dns
+    name: Google Cloud DNS
+    country: US
+    category: dns-cdn
+    difficulty: low
+    detect:
+      ns: [".googledomains.com"]
+    alternatives: [desec, bunny, hetzner]
+    steps: [Export the zone, Import into new provider, Switch NS at registrar]
+
+  # ───────────────────────────── PaaS ─────────────────────────────
+  - id: vercel
+    name: Vercel
+    country: US
+    category: paas
+    difficulty: medium
+    detect:
+      npm: [vercel, "@vercel/*"]
+      project_paths: [vercel.json, .vercel]
+      content: [".vercel.app"]
+    alternatives: [clever-cloud, scalingo, koyeb, statichost]
+    steps: [Pick a runtime (Node SSR vs static export), Create app and set env vars, Configure custom domain and TLS, Replace @vercel/* platform APIs (KV, Blob, OG)]
+
+  - id: netlify
+    name: Netlify
+    country: US
+    category: paas
+    difficulty: low
+    detect:
+      npm: [netlify-cli, "@netlify/*"]
+      project_paths: [netlify.toml]
+      content: [".netlify.app"]
+    alternatives: [statichost, clever-cloud, bunny]
+    steps: [Create site at the new host, Port redirects/headers config, Replace Netlify Functions/Forms, Switch DNS]
+
+  - id: heroku
+    name: Heroku
+    country: US
+    category: paas
+    difficulty: medium
+    detect:
+      content: [".herokuapp.com"]
+      project_paths: [heroku.yml]
+    alternatives: [clever-cloud, scalingo]
+    notes: Scalingo and Clever Cloud both use Procfile/buildpacks, so most apps deploy unchanged.
+    steps: [Create the app (buildpacks + Procfile are supported), Copy config vars, Migrate add-on databases with pg_dump/pg_restore, Switch DNS]
+
+  # ───────────────────────────── database ─────────────────────────────
+  - id: supabase
+    name: Supabase
+    country: US
+    category: database
+    difficulty: medium
+    detect:
+      npm: ["@supabase/*"]
+      pypi: [supabase]
+      project_paths: [supabase/config.toml]
+      content: [".supabase.co"]
+    alternatives: [nhost, aiven, scaleway]
+    notes: Supabase is open source — self-hosting on EU infrastructure is also an option.
+    steps: [pg_dump the database, Restore into managed Postgres, Replace auth/storage SDK calls or self-host Supabase]
+
+  - id: mongodb-atlas
+    name: MongoDB Atlas
+    country: US
+    category: database
+    difficulty: medium
+    detect:
+      content: [".mongodb.net"]
+    alternatives: [scaleway, ovhcloud]
+    steps: [mongodump from Atlas, mongorestore into the new managed cluster, Switch connection string]
+
+  - id: neon
+    name: Neon / PlanetScale
+    country: US
+    category: database
+    difficulty: medium
+    detect:
+      npm: ["@neondatabase/serverless", "@planetscale/database"]
+      content: [".neon.tech", ".psdb.cloud"]
+    alternatives: [aiven, scaleway, clever-cloud]
+    steps: [Dump the database, Restore into managed Postgres/MySQL, Switch connection string]
+
+  - id: algolia
+    name: Algolia
+    country: US
+    category: database
+    difficulty: low
+    detect:
+      npm: [algoliasearch, "@algolia/*", react-instantsearch, instantsearch.js]
+      pypi: [algoliasearch]
+      content: [".algolia.net"]
+    alternatives: [meilisearch]
+    steps: [Export indices as JSON, Import into Meilisearch, Swap to Meilisearch's InstantSearch adapter]
+
+  # ───────────────────────────── data ─────────────────────────────
+  - id: snowflake
+    name: Snowflake
+    country: US
+    category: data
+    difficulty: high
+    detect:
+      npm: [snowflake-sdk]
+      pypi: [snowflake-connector-python, snowflake-sqlalchemy, snowflake-snowpark-python, dbt-snowflake]
+      terraform: [snowflake]
+      content: [".snowflakecomputing.com"]
+    alternatives: [exasol, duckdb, ovhcloud]
+    steps: [Unload tables to Parquet in EU object storage, Load into the new engine, Port SQL dialect differences, Re-point BI tools]
+
+  - id: databricks
+    name: Databricks
+    country: US
+    category: data
+    difficulty: high
+    detect:
+      pypi: [databricks-sdk, databricks-sql-connector, databricks-connect, dbt-databricks]
+      terraform: [databricks]
+      content: [".cloud.databricks.com", ".azuredatabricks.net"]
+    alternatives: [ovhcloud, stackit, duckdb]
+    steps: [Copy Delta tables to EU object storage, Run Spark on the new platform, Port notebooks and jobs]
+
+  - id: bigquery
+    name: Google BigQuery
+    country: US
+    category: data
+    difficulty: high
+    detect:
+      pypi: [google-cloud-bigquery, dbt-bigquery, pandas-gbq]
+      npm: ["@google-cloud/bigquery"]
+      terraform: []
+    alternatives: [exasol, duckdb, ovhcloud]
+    steps: [Export tables to Parquet, Load into the new engine, Port SQL, Re-point BI tools]
+
+  - id: confluent
+    name: Confluent Cloud
+    country: US
+    category: data
+    difficulty: medium
+    detect:
+      terraform: [confluent]
+      content: [".confluent.cloud"]
+    alternatives: [aiven, scaleway]
+    steps: [Create a managed Kafka cluster, Mirror topics with MirrorMaker 2, Switch producers then consumers]
+
+  - id: terraform-cloud
+    name: HCP Terraform (Terraform Cloud)
+    country: US
+    category: data
+    difficulty: low
+    detect:
+      content: ["app.terraform.io"]
+    alternatives: [scaleway, ovhcloud]
+    steps: [Pull state (terraform state pull), Configure an S3 backend on EU object storage, terraform init -migrate-state, Consider OpenTofu]
+
+  # ───────────────────────────── containers ─────────────────────────────
+  - id: docker-hub
+    name: Docker Hub
+    country: US
+    category: containers
+    difficulty: low
+    detect:
+      images: ["@dockerhub"]
+    alternatives: [scaleway, ovhcloud, forgejo]
+    steps: [Create a registry namespace at the new provider, Push or mirror your own images there, Configure a pull-through cache for public images]
+
+  # ───────────────────────────── cloud ─────────────────────────────
+  - id: aws
+    name: Amazon Web Services
+    country: US
+    category: cloud
+    difficulty: high
+    detect:
+      npm: ["@aws-sdk/*", aws-sdk, aws-cdk-lib, aws-amplify, "@aws-amplify/*", serverless]
+      pypi: [boto3, botocore, aiobotocore, aws-cdk-lib, awscli, s3fs]
+      go: ["github.com/aws/*"]
+      cargo: ["aws-sdk-*", aws-config]
+      gem: ["aws-sdk*"]
+      terraform: [aws]
+      images: ["public.ecr.aws/", ".dkr.ecr."]
+      project_paths: [cdk.json, samconfig.toml, amplify]
+      home_paths: [.aws]
+      content: [".amazonaws.com", "eks.amazonaws.com"]
+    alternatives: [scaleway, ovhcloud, hetzner, stackit, ionos, exoscale, upcloud]
+    automations: [terraform-scaffold, rclone-s3, env-endpoints]
+    steps:
+      - Inventory resources (exodus maps your Terraform resources to the target provider).
+      - Build a landing zone at the target (network, IAM, KMS/secrets).
+      - Migrate object storage first — S3-compatible APIs mean most SDK code only needs a new endpoint (exodus generates rclone sync scripts).
+      - Move stateless workloads (containers/Kubernetes), then databases (dump/restore or logical replication).
+      - Cut over DNS, then decommission and close the account.
+
+  - id: gcp
+    name: Google Cloud Platform
+    country: US
+    category: cloud
+    difficulty: high
+    detect:
+      npm: ["@google-cloud/*", googleapis]
+      pypi: ["google-cloud-*", google-api-python-client, gcsfs]
+      go: ["cloud.google.com/go*", google.golang.org/api]
+      terraform: [google, google-beta]
+      images: ["gcr.io/", "-docker.pkg.dev/"]
+      project_paths: [cloudbuild.yaml, app.yaml]
+      home_paths: [.config/gcloud]
+      content: ["storage.googleapis.com", ".run.app", ".appspot.com"]
+    alternatives: [scaleway, ovhcloud, hetzner, stackit, ionos, exoscale, upcloud]
+    automations: [terraform-scaffold, rclone-s3]
+    steps:
+      - Inventory resources (exodus maps your Terraform resources to the target provider).
+      - Build a landing zone at the target.
+      - Copy GCS buckets to S3-compatible storage with rclone (exodus generates the script).
+      - Move workloads (GKE → managed Kubernetes, Cloud Run → serverless containers), then databases.
+      - Cut over DNS and decommission.
+
+  - id: azure
+    name: Microsoft Azure
+    country: US
+    category: cloud
+    difficulty: high
+    detect:
+      npm: ["@azure/*"]
+      pypi: ["azure-*", adlfs]
+      go: ["github.com/Azure/*"]
+      terraform: [azurerm, azuread, azapi]
+      images: [".azurecr.io/", "mcr.microsoft.com/"]
+      project_paths: [azure-pipelines.yml, azure.yaml]
+      home_paths: [.azure]
+      content: [".azurewebsites.net", ".blob.core.windows.net", ".database.windows.net", "azmk8s.io"]
+    alternatives: [scaleway, ovhcloud, hetzner, stackit, ionos, exoscale, upcloud]
+    automations: [terraform-scaffold, rclone-s3]
+    steps:
+      - Inventory resources (exodus maps your Terraform resources to the target provider).
+      - Build a landing zone at the target; replace Entra ID with an EU IdP.
+      - Copy Blob containers to S3-compatible storage with rclone (exodus generates the script).
+      - Move workloads (AKS → managed Kubernetes), then databases.
+      - Cut over DNS and decommission.
+
+alternatives:
+  # cloud
+  - {id: scaleway, name: Scaleway, country: FR, url: "https://www.scaleway.com", description: "Full-stack EU cloud: instances, Kapsule (K8s), object storage, managed DBs, serverless, Generative APIs, transactional email.", s3_region: fr-par, s3_endpoint: "https://s3.fr-par.scw.cloud", rclone_provider: Scaleway, terraform_provider: scaleway, terraform_source: scaleway/scaleway}
+  - {id: ovhcloud, name: OVHcloud, country: FR, url: "https://www.ovhcloud.com", description: "Europe's largest cloud: public cloud (OpenStack), managed K8s, databases, AI Endpoints, Data Platform.", s3_region: gra, s3_endpoint: "https://s3.gra.io.cloud.ovh.net", rclone_provider: OVHcloud, terraform_provider: ovh, terraform_source: ovh/ovh}
+  - {id: hetzner, name: Hetzner, country: DE, url: "https://www.hetzner.com/cloud", description: "Very cost-effective VMs, dedicated servers, load balancers, object storage and DNS.", s3_region: fsn1, s3_endpoint: "https://fsn1.your-objectstorage.com", rclone_provider: Other, terraform_provider: hcloud, terraform_source: hetznercloud/hcloud}
+  - {id: stackit, name: STACKIT, country: DE, url: "https://www.stackit.de", description: "Schwarz Group's sovereign cloud: compute, SKE (K8s), object storage, managed DBs, data & AI.", s3_region: eu01, s3_endpoint: "https://object.storage.eu01.onstackit.cloud", rclone_provider: Other, terraform_provider: stackit, terraform_source: stackitcloud/stackit}
+  - {id: ionos, name: IONOS Cloud, country: DE, url: "https://cloud.ionos.com", description: "Enterprise IaaS with managed K8s, DBaaS and S3 object storage.", s3_region: eu-central-1, s3_endpoint: "https://s3.eu-central-1.ionoscloud.com", rclone_provider: IONOS, terraform_provider: ionoscloud, terraform_source: ionos-cloud/ionoscloud}
+  - {id: exoscale, name: Exoscale, country: CH, url: "https://www.exoscale.com", description: "Swiss/European cloud with SKS (K8s), object storage and DBaaS (Aiven-powered).", s3_region: ch-gva-2, s3_endpoint: "https://sos-ch-gva-2.exo.io", rclone_provider: Other, terraform_provider: exoscale, terraform_source: exoscale/exoscale}
+  - {id: upcloud, name: UpCloud, country: FI, url: "https://upcloud.com", description: "High-performance cloud servers, managed K8s, databases and object storage.", rclone_provider: Other, terraform_provider: upcloud, terraform_source: UpCloudLtd/upcloud}
+  # paas
+  - {id: clever-cloud, name: Clever Cloud, country: FR, url: "https://www.clever-cloud.com", description: "Git-push PaaS for most runtimes plus managed PostgreSQL, MySQL, Redis."}
+  - {id: scalingo, name: Scalingo, country: FR, url: "https://scalingo.com", description: "Heroku-style PaaS (buildpacks, Procfile) with managed databases. HDS & ISO 27001 certified."}
+  - {id: koyeb, name: Koyeb, country: FR, url: "https://www.koyeb.com", description: "Serverless platform for containers, web apps and GPUs."}
+  - {id: statichost, name: statichost.eu, country: SE, url: "https://www.statichost.eu", description: "Static site hosting built and run in the EU."}
+  # dns / cdn
+  - {id: bunny, name: bunny.net, country: SI, url: "https://bunny.net", description: "CDN, DNS, storage, edge scripting, video and fonts."}
+  - {id: gcore, name: Gcore, country: LU, url: "https://gcore.com", description: "CDN, DDoS protection, edge cloud and DNS."}
+  - {id: myra, name: Myra Security, country: DE, url: "https://www.myrasecurity.com", description: "BSI-certified CDN, WAF and DDoS protection."}
+  - {id: desec, name: deSEC, country: DE, url: "https://desec.io", description: "Free, non-profit DNS hosting with DNSSEC and an API.", open_source: true}
+  # web assets / analytics
+  - {id: bunny-fonts, name: Bunny Fonts, country: SI, url: "https://fonts.bunny.net", description: "Privacy-first, GDPR-compliant drop-in replacement for Google Fonts."}
+  - {id: friendly-captcha, name: Friendly Captcha, country: DE, url: "https://friendlycaptcha.com", description: "Proof-of-work CAPTCHA without tracking or puzzles."}
+  - {id: maptiler, name: MapTiler, country: CH, url: "https://www.maptiler.com", description: "Vector maps, geocoding and map hosting built on OpenStreetMap data."}
+  - {id: openstreetmap, name: OpenStreetMap + MapLibre, country: OSS, url: "https://www.openstreetmap.org", description: "Community map data; render with MapLibre GL and self-hosted tiles (e.g. Protomaps).", open_source: true, self_hostable: true}
+  - id: plausible
+    name: Plausible Analytics
+    country: EE
+    url: "https://plausible.io"
+    description: "Lightweight, cookieless, open-source web analytics hosted in the EU."
+    open_source: true
+    self_hostable: true
+    analytics_snippet: '<script defer data-domain="{{domain}}" src="https://plausible.io/js/script.js"></script>'
+  - id: pirsch
+    name: Pirsch Analytics
+    country: DE
+    url: "https://pirsch.io"
+    description: "Cookieless, server-side capable web analytics made in Germany."
+    analytics_snippet: '<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="{{code}}"></script>'
+  - id: simple-analytics
+    name: Simple Analytics
+    country: NL
+    url: "https://www.simpleanalytics.com"
+    description: "Privacy-first analytics without cookies or personal data."
+    analytics_snippet: '<script async defer src="https://scripts.simpleanalyticscdn.com/latest.js"></script>'
+  - {id: matomo, name: Matomo (self-hosted), country: OSS, url: "https://matomo.org", description: "Full-featured open-source Google Analytics replacement; self-host it in the EU.", open_source: true, self_hostable: true}
+  - {id: piwik-pro, name: Piwik PRO, country: PL, url: "https://piwik.pro", description: "Enterprise product analytics, tag manager and consent manager with EU hosting."}
+  # browser / search
+  - {id: vivaldi, name: Vivaldi, country: "NO", url: "https://vivaldi.com", description: "Feature-rich Chromium browser with built-in tracker blocking; imports from Chrome.", install: {brew: "--cask vivaldi", flatpak: com.vivaldi.Vivaldi, winget: VivaldiTechnologies.Vivaldi}}
+  - {id: mullvad-browser, name: Mullvad Browser, country: SE, url: "https://mullvad.net/browser", description: "Privacy browser built with the Tor Project, without the Tor network.", open_source: true, install: {brew: "--cask mullvad-browser", flatpak: net.mullvad.MullvadBrowser, winget: MullvadVPN.MullvadBrowser}}
+  - {id: ecosia, name: Ecosia, country: DE, url: "https://www.ecosia.org", description: "Search engine that uses its profits to plant trees; building an EU search index with Qwant."}
+  - {id: qwant, name: Qwant, country: FR, url: "https://www.qwant.com", description: "Privacy-respecting search engine without user profiling."}
+  - {id: startpage, name: Startpage, country: NL, url: "https://www.startpage.com", description: "Private search with Google results, no tracking."}
+  # desktop tools
+  - {id: proton-pass, name: Proton Pass, country: CH, url: "https://proton.me/pass", description: "End-to-end encrypted password manager with aliases and passkeys.", open_source: true, install: {brew: "--cask proton-pass", flatpak: me.proton.Pass, winget: Proton.ProtonPass}}
+  - {id: keepassxc, name: KeePassXC, country: OSS, url: "https://keepassxc.org", description: "Offline, open-source password manager.", open_source: true, install: {brew: "--cask keepassxc", flatpak: org.keepassxc.KeePassXC, winget: KeePassXCTeam.KeePassXC}}
+  - {id: languagetool, name: LanguageTool, country: DE, url: "https://languagetool.org", description: "Grammar and style checker for 30+ languages; open-source core.", open_source: true}
+  - {id: deepl, name: DeepL, country: DE, url: "https://www.deepl.com", description: "High-quality machine translation app and API.", install: {brew: "--cask deepl", winget: DeepL.DeepL}}
+  - {id: vscodium, name: VSCodium, country: OSS, url: "https://vscodium.com", description: "Telemetry-free build of VS Code using the Open VSX extension registry.", open_source: true, install: {brew: "--cask vscodium", flatpak: com.vscodium.codium, winget: VSCodium.VSCodium}}
+  - {id: jetbrains, name: JetBrains IDEs, country: CZ, url: "https://www.jetbrains.com", description: "IntelliJ, PyCharm, GoLand, … from a Prague-founded company.", install: {brew: "--cask jetbrains-toolbox", winget: JetBrains.Toolbox}}
+  - {id: rancher-desktop, name: Rancher Desktop, country: DE, url: "https://rancherdesktop.io", description: "Open-source container & Kubernetes desktop by SUSE.", open_source: true, install: {brew: "--cask rancher", flatpak: io.rancherdesktop.app, winget: SUSE.RancherDesktop}}
+  - {id: mullvad-vpn, name: Mullvad VPN, country: SE, url: "https://mullvad.net", description: "Anonymous, no-account VPN.", open_source: true, install: {brew: "--cask mullvad-vpn", winget: MullvadVPN.MullvadVPN}}
+  - {id: proton-vpn, name: Proton VPN, country: CH, url: "https://protonvpn.com", description: "Open-source, audited no-logs VPN.", open_source: true, install: {brew: "--cask protonvpn", winget: Proton.ProtonVPN}}
+  # productivity
+  - {id: infomaniak, name: Infomaniak kSuite, country: CH, url: "https://www.infomaniak.com/ksuite", description: "Mail, kDrive, calendar, office and chat in Swiss data centres.", imap_host: mail.infomaniak.com}
+  - {id: mailbox-org, name: mailbox.org, country: DE, url: "https://mailbox.org", description: "Secure business email, calendar, contacts and office in Germany.", imap_host: imap.mailbox.org}
+  - {id: proton, name: "Proton (Mail, Drive, Calendar)", country: CH, url: "https://proton.me/business", description: "End-to-end encrypted mail, calendar and drive. IMAP via Proton Mail Bridge.", imap_host: "127.0.0.1:1143", install: {brew: "--cask proton-mail-bridge", winget: Proton.ProtonMailBridge}}
+  - {id: nextcloud, name: Nextcloud Hub, country: DE, url: "https://nextcloud.com", description: "Files, office, Talk (chat/video), calendar and groupware — self-host or use an EU provider.", open_source: true, self_hostable: true, install: {brew: "--cask nextcloud", flatpak: com.nextcloud.desktopclient.nextcloud, winget: Nextcloud.NextcloudDesktop}}
+  - {id: libreoffice, name: LibreOffice, country: DE, url: "https://www.libreoffice.org", description: "Free office suite from The Document Foundation.", open_source: true, install: {brew: "--cask libreoffice", flatpak: org.libreoffice.LibreOffice, winget: TheDocumentFoundation.LibreOffice}}
+  - {id: proton-drive, name: Proton Drive, country: CH, url: "https://proton.me/drive", description: "End-to-end encrypted cloud storage.", install: {brew: "--cask proton-drive", winget: Proton.ProtonDrive}}
+  - {id: tresorit, name: Tresorit, country: CH, url: "https://tresorit.com", description: "End-to-end encrypted file sync and sharing for teams.", install: {brew: "--cask tresorit"}}
+  - {id: pcloud, name: pCloud, country: CH, url: "https://www.pcloud.com", description: "Cloud storage with EU data region and client-side encryption option.", install: {brew: "--cask pcloud-drive"}}
+  - {id: anytype, name: Anytype, country: CH, url: "https://anytype.io", description: "Local-first, encrypted Notion-style workspace.", open_source: true, install: {brew: "--cask anytype", flatpak: io.anytype.anytype, winget: Anytype.Anytype}}
+  - {id: xwiki, name: XWiki, country: FR, url: "https://xwiki.com", description: "Open-source enterprise wiki with a Confluence migrator.", open_source: true, self_hostable: true}
+  - {id: openproject, name: OpenProject, country: DE, url: "https://www.openproject.org", description: "Open-source project management (agile boards, Gantt, time tracking) with a Jira importer.", open_source: true, self_hostable: true}
+  - {id: taiga, name: Taiga, country: ES, url: "https://taiga.io", description: "Open-source agile project management by Kaleidos.", open_source: true, self_hostable: true}
+  - {id: vikunja, name: Vikunja, country: DE, url: "https://vikunja.io", description: "Open-source to-do and project tool (lists, Kanban, Gantt).", open_source: true, self_hostable: true}
+  - {id: penpot, name: Penpot, country: ES, url: "https://penpot.app", description: "Open-source design & prototyping platform by Kaleidos; imports .fig files.", open_source: true, self_hostable: true}
+  - {id: tally, name: Tally, country: BE, url: "https://tally.so", description: "Generous form builder with EU data hosting."}
+  # communication
+  - {id: element, name: Element (Matrix), country: UK, url: "https://element.io", description: "Federated, end-to-end encrypted chat on the open Matrix protocol — self-host in the EU or use an EU Matrix host.", open_source: true, self_hostable: true, install: {brew: "--cask element", flatpak: im.riot.Riot, winget: Element.Element}}
+  - {id: wire, name: Wire, country: CH, url: "https://wire.com", description: "End-to-end encrypted team messaging, calls and file sharing.", open_source: true, install: {brew: "--cask wire", flatpak: com.wire.WireDesktop}}
+  - {id: threema, name: Threema, country: CH, url: "https://threema.ch", description: "Anonymous, end-to-end encrypted messenger (Threema Work for teams).", open_source: true}
+  - {id: olvid, name: Olvid, country: FR, url: "https://olvid.io", description: "Messenger without phone numbers, certified by ANSSI.", open_source: true}
+  - {id: whereby, name: Whereby, country: "NO", url: "https://whereby.com", description: "Browser-based video meetings, no downloads."}
+  - {id: jitsi, name: Jitsi Meet (self-hosted), country: OSS, url: "https://jitsi.org", description: "Open-source video conferencing; self-host it on EU infrastructure.", open_source: true, self_hostable: true}
+  # code
+  - {id: codeberg, name: Codeberg, country: DE, url: "https://codeberg.org", description: "Non-profit, community-run Forgejo instance with CI (Forgejo Actions / Woodpecker) and package registry.", open_source: true, git_host: codeberg.org}
+  - {id: forgejo, name: Forgejo (self-hosted), country: OSS, url: "https://forgejo.org", description: "Lightweight software forge with GitHub-Actions-compatible CI and package registries.", open_source: true, self_hostable: true}
+  - {id: woodpecker, name: Woodpecker CI, country: OSS, url: "https://woodpecker-ci.org", description: "Simple, container-based open-source CI engine.", open_source: true, self_hostable: true}
+  # business
+  - {id: mollie, name: Mollie, country: NL, url: "https://www.mollie.com", description: "Payments for SMEs: cards, iDEAL, Bancontact, SEPA, subscriptions."}
+  - {id: adyen, name: Adyen, country: NL, url: "https://www.adyen.com", description: "Enterprise payment platform used by global merchants."}
+  - {id: odoo, name: Odoo, country: BE, url: "https://www.odoo.com", description: "Open-source ERP/CRM suite (CRM, invoicing, helpdesk, marketing).", open_source: true, self_hostable: true}
+  - {id: brevo, name: Brevo, country: FR, url: "https://www.brevo.com", description: "Email marketing, transactional email/SMS and CRM."}
+  - {id: cleverreach, name: CleverReach, country: DE, url: "https://www.cleverreach.com", description: "GDPR-focused email marketing."}
+  - {id: crisp, name: Crisp, country: FR, url: "https://crisp.chat", description: "Customer messaging: live chat, shared inbox, knowledge base."}
+  - {id: zammad, name: Zammad, country: DE, url: "https://zammad.com", description: "Open-source helpdesk / ticketing.", open_source: true, self_hostable: true}
+  # messaging APIs
+  - {id: lettermint, name: Lettermint, country: NL, url: "https://lettermint.co", description: "Transactional email API & SMTP hosted in the EU."}
+  - {id: mailjet, name: Mailjet, country: FR, url: "https://www.mailjet.com", description: "Transactional & marketing email API (part of Sinch)."}
+  - {id: sinch, name: Sinch, country: SE, url: "https://sinch.com", description: "CPaaS: SMS, voice, verification and WhatsApp APIs."}
+  - {id: bird, name: Bird (MessageBird), country: NL, url: "https://bird.com", description: "Omnichannel messaging APIs: SMS, WhatsApp, email, voice."}
+  # observability
+  - {id: better-stack, name: Better Stack, country: CZ, url: "https://betterstack.com", description: "Uptime monitoring, incident management, logs, OpenTelemetry tracing and Sentry-compatible error tracking."}
+  - {id: grafana-oss, name: Grafana / Prometheus / Loki (self-hosted), country: OSS, url: "https://grafana.com/oss/", description: "Open-source observability stack; run it on EU infrastructure.", open_source: true, self_hostable: true}
+  - {id: checkly, name: Checkly, country: DE, url: "https://www.checklyhq.com", description: "Monitoring-as-code: synthetic & API checks with Playwright."}
+  - {id: bugsink, name: Bugsink, country: NL, url: "https://www.bugsink.com", description: "Self-hostable error tracking that works with the Sentry SDKs.", self_hostable: true}
+  # identity
+  - {id: zitadel, name: Zitadel, country: CH, url: "https://zitadel.com", description: "Open-source identity platform (OIDC, SAML, passkeys) — cloud or self-hosted.", open_source: true, self_hostable: true}
+  - {id: keycloak, name: Keycloak (self-hosted), country: OSS, url: "https://www.keycloak.org", description: "CNCF open-source IAM: SSO, OIDC, SAML, user federation.", open_source: true, self_hostable: true}
+  - {id: hanko, name: Hanko, country: DE, url: "https://www.hanko.io", description: "Passkey-first open-source authentication.", open_source: true, self_hostable: true}
+  # AI
+  - {id: mistral, name: Mistral AI, country: FR, url: "https://mistral.ai", description: "Frontier and open-weight LLMs; OpenAI-compatible La Plateforme API."}
+  # databases / backends
+  - {id: nhost, name: Nhost, country: SE, url: "https://nhost.io", description: "Open-source Firebase alternative: Postgres, GraphQL, auth, storage, functions.", open_source: true, self_hostable: true}
+  - {id: pocketbase, name: PocketBase, country: OSS, url: "https://pocketbase.io", description: "Single-binary backend (SQLite, realtime, auth, files).", open_source: true, self_hostable: true}
+  - {id: appwrite-eu, name: Appwrite Cloud (Frankfurt) / self-hosted, country: OSS, url: "https://appwrite.io", description: "Open-source backend platform; self-host or use its Frankfurt region.", open_source: true, self_hostable: true}
+  - {id: aiven, name: Aiven, country: FI, url: "https://aiven.io", description: "Managed PostgreSQL, MySQL, Kafka, OpenSearch, ClickHouse… on EU clouds (incl. UpCloud, Exoscale)."}
+  - {id: meilisearch, name: Meilisearch, country: FR, url: "https://www.meilisearch.com", description: "Open-source, typo-tolerant search engine with InstantSearch compatibility.", open_source: true, self_hostable: true}
+  # data
+  - {id: exasol, name: Exasol, country: DE, url: "https://www.exasol.com", description: "High-performance in-memory analytics database."}
+  - {id: duckdb, name: DuckDB (+ EU object storage), country: NL, url: "https://duckdb.org", description: "In-process analytical database from Amsterdam's DuckDB Labs; pairs well with Parquet/Iceberg on EU S3.", open_source: true, self_hostable: true}

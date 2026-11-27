@@ -1,0 +1,4 @@
+boto3>=1.34
+openai==1.30.0
+sendgrid
+fastapi

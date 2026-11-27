@@ -1,0 +1,6 @@
+[project]
+name = "shop-api"
+dependencies = ["datadog>=0.49", "slack_sdk"]
+
+[project.optional-dependencies]
+ai = ["anthropic>=0.30"]

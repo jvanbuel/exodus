@@ -1,0 +1,7 @@
+services:
+  api:
+    image: ghcr.io/acme/shop-api:latest
+  agent:
+    image: datadog/agent:7
+  db:
+    image: postgres:16
